@@ -11,7 +11,7 @@
 <body>
 <div class="wrap">
   <h1>Update Full League Table</h1>
-  <div class="sub">Purple League U10 2026/27 — standings supplied 2 November 2026.</div>
+  <div class="sub">Purple League U10 2026/27 — standings supplied 15 November 2026.</div>
   <div class="card">
     <table>
       <thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>F</th><th>A</th></tr></thead>
@@ -24,16 +24,16 @@
 <iframe id="appFrame" src="/"></iframe>
 <script>
 const initial = [
-  {"team":"Nunthorpe","p":7,"w":5,"d":1,"l":1,"f":34,"a":17},
-  {"team":"Guisborough Town","p":7,"w":5,"d":1,"l":1,"f":27,"a":14},
-  {"team":"Hartlepool Stags","p":6,"w":5,"d":0,"l":1,"f":22,"a":6},
-  {"team":"Middleton Rangers","p":7,"w":4,"d":1,"l":2,"f":17,"a":17},
-  {"team":"Kader","p":6,"w":3,"d":2,"l":1,"f":28,"a":9},
-  {"team":"Stockton Town","p":7,"w":2,"d":3,"l":2,"f":21,"a":15},
-  {"team":"Redcar Town","p":7,"w":2,"d":1,"l":4,"f":17,"a":27},
-  {"team":"Billingham","p":7,"w":2,"d":0,"l":5,"f":16,"a":29},
-  {"team":"Northallerton Blacks","p":7,"w":1,"d":1,"l":5,"f":11,"a":34},
-  {"team":"Ferryhill","p":7,"w":0,"d":0,"l":7,"f":6,"a":31}
+  {"team":"Hartlepool Stags","p":8,"w":7,"d":0,"l":1,"f":36,"a":7},
+  {"team":"Nunthorpe","p":9,"w":6,"d":1,"l":2,"f":42,"a":20},
+  {"team":"Guisborough Town","p":9,"w":6,"d":1,"l":2,"f":30,"a":18},
+  {"team":"Kader","p":8,"w":5,"d":2,"l":1,"f":37,"a":11},
+  {"team":"Middleton Rangers","p":9,"w":4,"d":2,"l":3,"f":23,"a":29},
+  {"team":"Stockton Town","p":9,"w":3,"d":3,"l":3,"f":28,"a":19},
+  {"team":"Redcar Town","p":9,"w":3,"d":2,"l":4,"f":25,"a":33},
+  {"team":"Billingham","p":9,"w":3,"d":0,"l":6,"f":24,"a":33},
+  {"team":"Northallerton Blacks","p":9,"w":1,"d":1,"l":7,"f":11,"a":51},
+  {"team":"Ferryhill","p":9,"w":0,"d":0,"l":9,"f":8,"a":43}
 ];
 const body=document.getElementById('rows');
 body.innerHTML=initial.map((r,i)=>`<tr><td>${i+1}</td><td><input class="team" data-k="team" value="${r.team}"></td>${['p','w','d','l','f','a'].map(k=>`<td><input type="number" min="0" inputmode="numeric" data-k="${k}" value="${r[k]}"></td>`).join('')}</tr>`).join('');
