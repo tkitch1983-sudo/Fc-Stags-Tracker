@@ -1082,7 +1082,7 @@ async function refreshFromBlob() {
       const data = await res.json();
       const rec = data.record || {};
       games = Array.isArray(rec.games) ? rec.games : games;
-      standings = Array.isArray(rec.standings) ? rec.standings : standings;
+      standings = applyNov15StandingsIfOlder(Array.isArray(rec.standings) ? rec.standings : standings);
       events = Array.isArray(rec.events) ? rec.events : events;
       attendance = (rec.attendance && typeof rec.attendance === 'object') ? rec.attendance : attendance;
       fixtures = Array.isArray(rec.fixtures) ? rec.fixtures : fixtures;
@@ -1112,6 +1112,19 @@ const SEED_STANDINGS = [
   { team: 'Northallerton Blacks', p: 1, w: 0, d: 0, l: 1, f: 0, a: 7 }
 ];
 
+// Snapshot is applied only to older or equal-progress standings. The embedded
+// marker lets future manual edits take precedence even during a bye week.
+function applyNov15StandingsIfOlder(candidate) {
+  const fresh = OFFICIAL_STANDINGS_2026_11_15;
+  if (!Array.isArray(candidate)) return fresh.map(t => ({ ...t }));
+  if (candidate.some(t => t && t.snapshotDate === '2026-11-15')) return candidate;
+  const keyed = new Map(fresh.map(t => [t.team.toLowerCase(), t]));
+  if (candidate.length > fresh.length ||
+      candidate.some(t => !t || !keyed.has(String(t.team || '').toLowerCase()) ||
+        Number(t.p || 0) > keyed.get(String(t.team || '').toLowerCase()).p)) return candidate;
+  return fresh.map(t => ({ ...t }));
+}
+
 let standings = [];
 
 const SEED_GAME = {
@@ -1129,13 +1142,16 @@ const SEED_GAME = {
 async function load() {
   const gamesEl = document.getElementById('gamesPane');
   gamesEl.innerHTML = '<div class="empty">Loading results…</div>';
+  let needsStandingsPublish = false;
   try {
     const res = await fetch(JSONBLOB_URL, { headers: { 'X-Master-Key': JSONBIN_MASTER_KEY } });
     if (!res.ok) throw new Error('bad status ' + res.status);
     const data = await res.json();
     const rec = data.record || {};
     games = Array.isArray(rec.games) ? rec.games : [];
-    standings = Array.isArray(rec.standings) ? rec.standings : [];
+    const oldStandings = Array.isArray(rec.standings) ? rec.standings : [];
+    standings = applyNov15StandingsIfOlder(oldStandings);
+    needsStandingsPublish = standings !== oldStandings;
     events = Array.isArray(rec.events) ? rec.events : [];
     attendance = (rec.attendance && typeof rec.attendance === 'object') ? rec.attendance : {};
     fixtures = Array.isArray(rec.fixtures) ? rec.fixtures : [];
@@ -1157,15 +1173,9 @@ async function load() {
     return;
   }
 
-  // Only bring an older published league table up to the official 11 October
-  // standings. Save ONLY standings, preserving every other shared collection.
-  const official = typeof OFFICIAL_STANDINGS_2026_10_11 !== 'undefined' ? OFFICIAL_STANDINGS_2026_10_11 : null;
-  const stags = standings.find(t => /hartlepool stags/i.test(t.team || ''));
-  if (official && stags && Number(stags.p) < 5 && Number(stags.p) >= 3) {
-    const previous = standings;
-    standings = official.map(t => ({ ...t }));
-    if (!await save(['standings'])) standings = previous;
-  }
+  // Publish only standings; the shared save helper merges with the latest
+  // club record and leaves results, fixtures, players and other fields intact.
+  if (needsStandingsPublish) await save(['standings']);
   render();
 }
 
@@ -1406,96 +1416,106 @@ document.getElementById('addTeamBtn').addEventListener('click', () => {
   renderEditTableRows();
 });
 
-const OFFICIAL_STANDINGS_2026_10_11 = [
+const OFFICIAL_STANDINGS_2026_11_15 = [
+  {
+    "team": "Hartlepool Stags",
+    "p": 8,
+    "w": 7,
+    "d": 0,
+    "l": 1,
+    "f": 36,
+    "a": 7,
+    "snapshotDate": "2026-11-15"
+  },
   {
     "team": "Nunthorpe",
-    "p": 6,
-    "w": 5,
+    "p": 9,
+    "w": 6,
     "d": 1,
-    "l": 0,
-    "f": 33,
-    "a": 15
+    "l": 2,
+    "f": 42,
+    "a": 20,
+    "snapshotDate": "2026-11-15"
   },
   {
     "team": "Guisborough Town",
-    "p": 6,
-    "w": 4,
+    "p": 9,
+    "w": 6,
     "d": 1,
-    "l": 1,
-    "f": 24,
-    "a": 13
-  },
-  {
-    "team": "Middleton Rangers",
-    "p": 6,
-    "w": 4,
-    "d": 1,
-    "l": 1,
-    "f": 16,
-    "a": 9
-  },
-  {
-    "team": "Hartlepool Stags",
-    "p": 5,
-    "w": 4,
-    "d": 0,
-    "l": 1,
-    "f": 20,
-    "a": 5
+    "l": 2,
+    "f": 30,
+    "a": 18,
+    "snapshotDate": "2026-11-15"
   },
   {
     "team": "Kader",
-    "p": 5,
-    "w": 2,
+    "p": 8,
+    "w": 5,
     "d": 2,
     "l": 1,
-    "f": 20,
-    "a": 8
+    "f": 37,
+    "a": 11,
+    "snapshotDate": "2026-11-15"
   },
   {
-    "team": "Redcar Town",
-    "p": 6,
-    "w": 2,
-    "d": 1,
+    "team": "Middleton Rangers",
+    "p": 9,
+    "w": 4,
+    "d": 2,
     "l": 3,
-    "f": 16,
-    "a": 24
+    "f": 23,
+    "a": 29,
+    "snapshotDate": "2026-11-15"
   },
   {
     "team": "Stockton Town",
-    "p": 6,
-    "w": 1,
+    "p": 9,
+    "w": 3,
     "d": 3,
-    "l": 2,
-    "f": 16,
-    "a": 13
+    "l": 3,
+    "f": 28,
+    "a": 19,
+    "snapshotDate": "2026-11-15"
+  },
+  {
+    "team": "Redcar Town",
+    "p": 9,
+    "w": 3,
+    "d": 2,
+    "l": 4,
+    "f": 25,
+    "a": 33,
+    "snapshotDate": "2026-11-15"
   },
   {
     "team": "Billingham",
-    "p": 6,
-    "w": 2,
+    "p": 9,
+    "w": 3,
     "d": 0,
-    "l": 4,
-    "f": 14,
-    "a": 24
+    "l": 6,
+    "f": 24,
+    "a": 33,
+    "snapshotDate": "2026-11-15"
   },
   {
     "team": "Northallerton Blacks",
-    "p": 6,
-    "w": 0,
+    "p": 9,
+    "w": 1,
     "d": 1,
-    "l": 5,
-    "f": 9,
-    "a": 33
+    "l": 7,
+    "f": 11,
+    "a": 51,
+    "snapshotDate": "2026-11-15"
   },
   {
     "team": "Ferryhill",
-    "p": 6,
+    "p": 9,
     "w": 0,
     "d": 0,
-    "l": 6,
-    "f": 5,
-    "a": 29
+    "l": 9,
+    "f": 8,
+    "a": 43,
+    "snapshotDate": "2026-11-15"
   }
 ];
 function addOfficialTableUpdateButton() {
@@ -1504,20 +1524,20 @@ function addOfficialTableUpdateButton() {
   const btn = document.createElement('button');
   btn.id = 'applyOfficialTableBtn';
   btn.type = 'button';
-  btn.textContent = 'Apply official table — 11 Oct 2026';
+  btn.textContent = 'Apply official table — 15 Nov 2026';
   btn.style.cssText = 'margin-top:12px;background:#145a7a;color:white;';
   btn.addEventListener('click', async () => {
-    if (!confirm('Replace only the league standings with the official 11 October table? Other club data will be preserved.')) return;
+    if (!confirm('Replace only the league standings with the supplied 15 November table? Other club data will be preserved.')) return;
     btn.disabled = true;
     btn.textContent = 'Saving official table…';
     const previous = standings;
-    standings = OFFICIAL_STANDINGS_2026_10_11.map(t => ({ ...t }));
+    standings = OFFICIAL_STANDINGS_2026_11_15.map(t => ({ ...t }));
     const ok = await save(['standings']);
     if (!ok) {
       standings = previous;
       document.getElementById('tableErr').textContent = document.getElementById('err').textContent || 'Could not save table.';
       btn.disabled = false;
-      btn.textContent = 'Apply official table — 11 Oct 2026';
+      btn.textContent = 'Apply official table — 15 Nov 2026';
       return;
     }
     render();
@@ -2255,7 +2275,7 @@ document.getElementById('addBtn').addEventListener('click', async () => {
       const data = await res.json();
       const rec = data.record || {};
       games = Array.isArray(rec.games) ? rec.games : games;
-      standings = Array.isArray(rec.standings) ? rec.standings : standings;
+      standings = applyNov15StandingsIfOlder(Array.isArray(rec.standings) ? rec.standings : standings);
     }
   } catch (e) { /* fall back to local copy of games if refresh fails */ }
 
